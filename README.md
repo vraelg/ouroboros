@@ -35,7 +35,8 @@ Operating rules:
    `PLAN.md` (`T0..T5`, each tagged with review tier, verification oracle, and
    `<= 250` LOC cap) and initialize `INBOX.md`, then confirm `T0` with me
    before writing code.
-3. Dispatch isolated workers in `branch` workspaces (`<= 2` concurrent).
+3. Dispatch isolated workers in `branch` workspaces (respecting `planning.max-concurrent-workers`
+   if set).
 4. Never merge a `tier-2-human-gated` task to `master` until I reply `accept T<n>`
    AND a fresh, read-only adversarial reviewer (`[logic-bug-gate]`) returns PASS.
 ~~~

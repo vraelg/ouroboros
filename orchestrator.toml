@@ -42,7 +42,9 @@ adversarial-reviewer = "inherit"
 plan-file = "PLAN.md"              # Numbered T0..Tn task graph
 inbox-file = "INBOX.md"            # Worker handoffs, diff stats & oracle receipts
 max-diff-loc = 250                 # Atomic human-reviewable cap (anti-80k-PR)
-max-concurrent-workers = 2         # Local-hardware cap
+# Max parallel write/build workers (>= 1). Uncomment to cap for local CPU/RAM
+# (e.g. parallel `cargo` builds); omitted = let the orchestrator decide.
+#max-concurrent-workers = 2
 isolation = "branch"               # Native Antigravity subagent `branch` workspace
 
 # ------------------------------------------------------------------------------
