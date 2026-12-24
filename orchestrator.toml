@@ -1,0 +1,159 @@
+# ==============================================================================
+# orchestrator.toml — Self-Documenting Antigravity Orchestrator Profile
+# ==============================================================================
+# Philosophy:
+#   - Scannable by one programmer in an afternoon.
+#   - Structured, comment-rich plaintext (dnscrypt-proxy.toml style).
+#   - Model-agnostic: always tracks your active Antigravity frontier model.
+#   - Zero build step: Antigravity reads this file directly.
+#
+# Quick Specialty Reference (5 Promoted Core Pillars):
+#   "lang-compilers"  — Languages, compilers, typecheckers, VMs, runtimes
+#   "infra-security"  — Infrastructure, distributed systems, policy & security
+#   "systems-perf"    — Systems programming, low-level plumbing, performance
+#   "product-ux"      — Full-stack apps, APIs, craft-first user interfaces
+#   "data-ml-verify"  — Data pipelines, scientific computing, eval harnesses
+#
+# Extended Gamut (uncomment/assign if needed):
+#   "embedded-hardware" | "graphics-games" | "mobile-native" | "devex-cli-sdk"
+#   "formal-crypto"     | "legacy-migration" | "research-poc" | "custom"
+# ==============================================================================
+
+schema = 1
+name = "ouroboros-orchestrator"
+specialty = "devex-cli-sdk"
+overlays = ["product-ux"]          # Secondary lenses applied alongside specialty
+
+# ------------------------------------------------------------------------------
+# 1. Model Policy (Frontier-Agnostic)
+# ------------------------------------------------------------------------------
+[model]
+# "inherit" tracks whichever frontier model is selected in Antigravity today.
+# Never hardcode a model string unless intentionally testing cross-model review.
+orchestrator = "inherit"
+workers = "inherit"
+# Tip: set to a different frontier model if you want cross-model blind-spot diversity.
+adversarial-reviewer = "inherit"
+
+# ------------------------------------------------------------------------------
+# 2. Planning & Execution Limits
+# ------------------------------------------------------------------------------
+[planning]
+plan-file = "PLAN.md"              # Numbered T0..Tn task graph
+inbox-file = "INBOX.md"            # Worker handoffs, diff stats & oracle receipts
+max-diff-loc = 250                 # Atomic human-reviewable cap (anti-80k-PR)
+max-concurrent-workers = 2         # Local-hardware cap
+isolation = "branch"               # Native Antigravity subagent `branch` workspace
+
+# ------------------------------------------------------------------------------
+# 3. Composable Sub-Skills (Tick true/false)
+# ------------------------------------------------------------------------------
+[sub-skills]
+# Default-on for all serious specialties; set false only for "research-poc".
+logic-bug-gate = true              # Fresh-context adversarial audit before master
+craft-audit-panel = true           # Bounded 2-round UX/API/bloat audit + dogfood docket
+bounded-cleanup = true             # Max 1 pass/cycle, net-simplification required
+first-principles-repro = true      # Never trust bug reports at face value
+
+# ------------------------------------------------------------------------------
+# 4. Review Spectrum (Hashimoto's Two Tests: Spec Clarity + Independent Oracle)
+# ------------------------------------------------------------------------------
+[review-spectrum]
+# Tier 0: Unambiguous spec + strong automated oracle -> hands-off auto-verify.
+tier-0-auto-verified = [
+  "tests/**",
+  "fixtures/**",
+]
+
+# Tier 1: Medium risk -> worker attaches proof; human spot-checks summary/diff.
+tier-1-spot-check = [
+  "man/**",
+  "docs/**",
+]
+
+# Tier 2: Core architecture, UX feel, or subtle invariants -> mandatory human
+# review in INBOX.md ("accept T<n>") followed by `logic-bug-gate` before merge.
+tier-2-human-gated = [
+  "flake.nix",
+  "Cargo.toml",
+  "src/**",
+  "orchestrator.toml",
+]
+
+# ------------------------------------------------------------------------------
+# 5. Verification Oracle (Rust + Nix — Zero Imperative User Installs)
+# ------------------------------------------------------------------------------
+[verification]
+commands = [
+  "nix flake check",
+  "nix develop -c cargo test",
+  "nix develop -c cargo clippy -- -D warnings",
+  "nix develop -c cargo fmt --check",
+]
+require-oracle-proof = true        # Workers must paste raw command output, not prose
+
+# ------------------------------------------------------------------------------
+# 6. Pre-Merge Logic Bug Gate (`sub-skills.logic-bug-gate = true`)
+# ------------------------------------------------------------------------------
+[logic-bug-gate]
+# Fires automatically after human replies "accept T<n>" and BEFORE merging to master.
+# Runs in a fresh, read-only subagent with zero shared history from the author worker.
+trigger = "post-human-accept"
+read-only = true
+require-counterexample-attempt = true  # Actively try to break the staged diff
+min-severity-to-block = "logical"      # Block logic/edge/perf/soundness, not style nits
+
+lenses = [
+  "Spec & comment contrast: does implementation violate any stated invariant or doc comment?",
+  "Root cause vs. symptom patch: did the diff special-case one input instead of fixing the general rule?",
+  "TOML round-trip invariant: does every `toml_edit` mutation preserve 100% of `#` comments, blank lines, and commented-out examples?",
+  "Boundary & OS matrix: empty/huge/malformed inputs, terminal resize/raw-mode teardown, Linux vs. macOS path/TTY quirks?",
+  "Active counterexample: can a minimal test or property input break the staged diff?",
+]
+
+# ------------------------------------------------------------------------------
+# 7. Bounded Craft Audit Panel (`sub-skills.craft-audit-panel = true`)
+# ------------------------------------------------------------------------------
+[craft-audit-panel]
+# Strictly bounded — NEVER an open-ended loop!
+max-rounds = 2                     # Round 1: parallel lenses; Round 2: single Chair synthesis
+require-human-dogfooding = true    # Emit concrete commands/flows for the human to actually try
+
+lenses = [
+  "first-time-user: onboarding steps, zero-config startup, help/man-page clarity",
+  "api-ergonomics: kebab-case consistency, flag/config naming, unsurprising defaults",
+  "error-clarity: actionable failure messages, exit codes, empty/malformed states",
+  "bloat-and-complexity: LOC discipline, dead code, speculative abstractions",
+]
+
+# ------------------------------------------------------------------------------
+# 8. Judgment Guardrails
+# ------------------------------------------------------------------------------
+[guardrails]
+max-cleanup-passes = 1             # Stop before aimless code shuffling begins
+reject-lateral-shuffles = true     # Cleanup must reduce LOC or cognitive complexity
+afternoon-scannable-budget = true  # Flag gratuitous deps, frameworks, or sprawling files
+anti-psychosis-check = "Before closing a milestone, verify how it FEELS to use — not just that tests pass."
+
+# ------------------------------------------------------------------------------
+# 9. Reusable Prompts (Battle-Tested Procedures)
+# ------------------------------------------------------------------------------
+[prompts]
+reproduce-bug = """
+Do not trust the bug report at face value. Reconstruct expected behavior from
+the spec from first principles, write a minimal <=30-line failing test or
+reproducer inside `nix develop`, and prove the root cause before proposing a fix.
+"""
+
+triage-diff = """
+Inspect the staged diff strictly for logical bugs, silent edge-case regressions,
+cross-platform (Linux/macOS) assumptions, and unnecessary complexity. Ignore
+bikeshedding; return PASS or BLOCK with concrete file/line evidence and a
+minimal counterexample if blocking.
+"""
+
+onboard-first-slice = """
+Follow the Blessed One Path: ask the user for their real project directory and
+the smallest real vertical slice (T1..T3) they want shipped first. Only offer
+a throwaway sandbox seed if they explicitly say they have no project ready yet.
+"""
