@@ -4,14 +4,26 @@ Governed verbatim by [`orchestrator.toml`](./orchestrator.toml) (`ouroboros-orch
 
 ## Locked Identity & Stack
 - **Binary / package:** `ouroboros`
-- **Stack:** Rust + Nix Flake (`x86_64-linux`, `aarch64-linux`, `x86_64-darwin`, `aarch64-darwin`)
+- **Stack:** Rust + Nix Flake (`x86_64-linux`, `aarch64-linux`, `aarch64-darwin`)
 - **Minimal crate budget (zero async runtime):** `toml_edit` (with `serde` feature), `serde`, `ratatui`, `crossterm`, `clap`, `clap_mangen`
 - **Man-page strategy (`ripgrep` pattern):** `ouroboros --generate man [--out-dir DIR]` emits `ouroboros.1` (via `clap_mangen`), `orchestrator.toml.5` (from embedded schema), and `ouroboros-specialties.7` (from embedded specialty catalog), installed to `$out/share/man/man{1,5,7}/` by `flake.nix`.
 
+## Core Experiment & Arbitrator Thesis (Locked)
+- **Hypothesis:** Expressly emulate a named public figure's (Xavier Leroy) publicly stated principles 1:1 inside an always-active **Arbitrator** (Gatekeeper of Gatekeepers) — accepting the real catch that development slows to human comprehension speed and stays bounded to human expertise — so public accountability creates a self-reinforcing model feedback loop.
+- **Two Explicit Poles (No Mushy Middle Ground):**
+  - `arbitrator` (**Blessed One Path**, default, `throttle = "coasting"`): deliberate crawl, strict paltry FIFO backpressure (`max-pending-dockets = 3` and `max-unreviewed-loc = 350`, both strictly `> 0` — no escape valve), types-first, lossless quarantined `harvest` lane for intrepid failing-test experiments, exhaustive 6-state verification tags (`verified | partial | failing | inconclusive | unchecked | no-oracle`), structured expertise boundaries (`[[arbitrator.expertise.domains]]` with `id`, `summary`, `can-review`, `slow-down-on`, `notes`), Mental Model Cards, and an always-dismissible, customizable `[arbitrator.learning]` coach.
+  - `turbo` (opt-in, `throttle = "pedal-to-the-metal"`): minimizes human review bottlenecks for prototypes/spikes while honestly flagging heightened slop risk and `unchecked` paths; setting `max-pending-dockets = 0` and/or `max-unreviewed-loc = 0` acts as an explicit opt-in hotfix/fast-forward escape valve to quickly clear or bypass the review queue.
+- **Orthogonality:** Active Iceberg (`antigravity-skills`) remains strictly external/orthogonal (zero schema or CLI coupling).
+- **Repo Enforcement Rules (`ouroboros` `v0.1`):**
+  - Total authored Rust ceiling in `src/`: `<= 1,500` LOC (afternoon-scannable) + strict 6-crate budget.
+  - `#![forbid(unsafe_code)]` and `#![deny(clippy::unwrap_used, clippy::expect_used)]` in non-test `src/`.
+  - Types/ADTs/signatures locked before implementation bodies; 1-line sabotage/mutation receipts for core invariants (not eyeball test-purity audits).
+  - Root-level terse public accountability record (`LEDGER.md`) for milestone LOC snapshots and escaped-defect counterexamples.
+
 ## Operating Rules (from `orchestrator.toml`)
-- **Atomic diff cap:** `<= 250` authored LOC per worker task/sub-slice (auto-generated `Cargo.lock` and `flake.lock` excluded from authored LOC, still reported in `INBOX.md`).
+- **Semantic chunking + backpressure cap:** Chunk work by single cohesive semantic intent; keep worker diffs `<= 250` authored LOC (excluding generated `Cargo.lock` and `flake.lock`), with global FIFO backpressure (`max-pending-dockets = 3` or `max-unreviewed-loc = 350`; both `> 0` in `arbitrator` mode; `0` allowed in `turbo` mode as an opt-in hotfix/fast-forward queue-clearing escape valve).
 - **Isolation:** Every code/doc/test task runs in a fresh `branch` subagent workspace; worker concurrency stays bounded (default max `2` parallel Nix/Cargo workers on this `aarch64-linux` host when slices are independent).
-- **Standard Verification Oracle** (raw output required in `INBOX.md`, no prose summaries):
+- **Standard Verification Oracle** (raw output required in `INBOX.md`, tagged honestly with `(Lane, Verification)`):
   1. `nix flake check`
   2. `nix develop -c cargo test`
   3. `nix develop -c cargo clippy -- -D warnings`
@@ -27,28 +39,39 @@ Governed verbatim by [`orchestrator.toml`](./orchestrator.toml) (`ouroboros-orch
 ## Task Graph (`T0..T5`)
 
 ### `T0` — Plan Confirmation & Nix + Rust Project Skeleton
-- **Status:** `IN_PROGRESS`
+- **Status:** `MERGED` (`00e66ef`)
 - **Review Tier:** `tier-2-human-gated` (`Cargo.toml`, `flake.nix`, `src/main.rs`)
 - **LOC Cap:** `<= 250` authored LOC (excluding generated `Cargo.lock` / `flake.lock`)
 - **Dependencies:** Confirmed by human (`ouroboros-specialties.7`, atomic sub-slices, `T4` tier split).
 - **Scope:**
   - Initialize `Cargo.toml` with the locked minimal crate budget (`toml_edit`, `serde`, `ratatui`, `crossterm`, `clap`, `clap_mangen`), `.gitignore`, and minimal `src/main.rs` CLI skeleton (`init`, `edit`, `validate`, `launch`, `--generate man`).
-  - Initialize reproducible `flake.nix` supporting `x86_64-linux`, `aarch64-linux`, `x86_64-darwin`, `aarch64-darwin` with `devShells` (`rustc`, `cargo`, `clippy`, `rustfmt`, `mandoc`), `packages.default`, and `checks` (`cargo test`, `clippy -D warnings`, `fmt --check`).
+  - Initialize reproducible `flake.nix` (`nixpkgs-unstable`) supporting `x86_64-linux`, `aarch64-linux`, `aarch64-darwin` with `devShells` (`rustc`, `cargo`, `clippy`, `rustfmt`, `mandoc`), `packages.default`, and `checks` (`cargo test`, `clippy -D warnings`, `fmt --check`).
 - **Verification Oracle:** Standard 4 commands + `nix develop -c cargo run -- --help`.
+
+### `T0b` — Arbitrator Config Spec & Public Accountability Ledger
+- **Status:** `IN_PROGRESS`
+- **Review Tier:** `tier-2-human-gated` (`orchestrator.toml`)
+- **LOC Cap:** `<= 250` authored LOC
+- **Dependencies:** `T0` merged (needs `flake.nix` oracle + `T0` merge SHA for `LEDGER.md`).
+- **Scope:**
+  - Update `orchestrator.toml` with the `[arbitrator]` section (Blessed One Path `arbitrator` vs `turbo` pole; `[arbitrator.backpressure]` where `0` is a `turbo`-only hotfix/fast-forward escape valve; structured `[[arbitrator.expertise.domains]]` [`id`, `summary`, `can-review`, `slow-down-on`, `notes`]; dismissible `[arbitrator.learning]` coach replacing static `comfort`; `[arbitrator.evidence]`; public-figure emulation thesis), with plain-English baby-step doc comments explaining every table, field, and option value (`dnscrypt-proxy.toml` style).
+  - Initialize root-level `LEDGER.md` with `T0` baseline snapshot.
+- **Verification Oracle:** Standard 4 commands + strict TOML syntax parse check.
 
 ### `T1` — Core Schema, Strict Validator & `toml_edit` Comment-Preserving Layer
 - **Status:** `PENDING`
 - **Review Tier:** `tier-2-human-gated` (`src/**`, `flake.nix`, `Cargo.toml`)
 - **LOC Cap:** `<= 250` authored LOC per atomic sub-slice (`T1a`, `T1b`)
-- **Dependencies:** `T0` merged.
+- **Dependencies:** `T0` and `T0b` merged.
 - **Atomic Sub-Slices:**
   - **`T1a` (`<= 250` LOC) — Strict Schema & Validator (`src/schema.rs`, `src/validate.rs`, `src/main.rs`):**
-    - `serde` schema for `orchestrator.toml` with `#[serde(rename_all = "kebab-case", deny_unknown_fields)]` covering all sections (`schema`, `name`, `specialty`, `overlays`, `[model]`, `[planning]`, `[sub-skills]`, `[review-spectrum]`, `[verification]`, `[logic-bug-gate]`, `[craft-audit-panel]`, `[guardrails]`, `[prompts]`).
-    - Semantic & afternoon-scannability checks (`schema == 1`, known specialty/overlay slugs, `max-diff-loc` bounds, `max-cleanup-passes <= 1`, `max-rounds <= 2`, non-empty verification commands) wired into `ouroboros validate [PATH]` with actionable errors and clean exit codes.
+    - `#![forbid(unsafe_code)]`, `#![deny(clippy::unwrap_used, clippy::expect_used)]` (non-test `src/`), types/ADTs locked first.
+    - `serde` schema for `orchestrator.toml` with `#[serde(rename_all = "kebab-case", deny_unknown_fields)]` covering all sections including `[arbitrator]` (`mode`, `throttle`, `backpressure`, `expertise.domains` [`id`, `summary`, `can-review`, `slow-down-on` accepting catalog slugs or inline `{ slug = "description" }` single-entry maps, optional `notes`], `learning` [`enabled`, `style`, `challenge-questions`, `require-mental-model-card`, `dismissed-topics`], exhaustive `Verification` / `Lane` enums).
+    - Semantic & budget checks (`schema == 1`, known specialty/overlay slugs, pole consistency including **rejecting `max-pending-dockets == 0` or `max-unreviewed-loc == 0` under `mode = "arbitrator"`**, single-entry kebab-case validation on inline topic maps, `max-cleanup-passes <= 1`, `max-rounds <= 2`, non-empty verification commands) wired into `ouroboros validate [PATH]` with actionable errors and clean exit codes.
   - **`T1b` (`<= 250` LOC) — `toml_edit` Comment-Preserving Mutator & Flake Polish (`src/doc.rs`, `flake.nix`):**
-    - `toml_edit::DocumentMut` wrapper supporting targeted mutations (`name`, `specialty`, `overlays`, `[model]`, `[planning]`, `[sub-skills]`) while preserving 100% of `#` comments, blank lines, section banners, and commented-out examples (`#max-concurrent-workers = 2`).
-    - Verify `flake.nix` builds cleanly offline inside Nix sandbox via `Cargo.lock` across all 4 systems' attribute evaluation (`nix flake check`).
-- **Verification Oracle:** Standard 4 commands + `nix develop -c cargo run -- validate ./orchestrator.toml` (self-hosting dogfood check).
+    - `toml_edit::DocumentMut` wrapper supporting targeted mutations (`name`, `specialty`, `overlays`, `[arbitrator]` poles/backpressure/domains, `[model]`, `[planning]`, `[sub-skills]`) while preserving 100% of `#` comments, blank lines, section banners, and commented-out examples (`#max-concurrent-workers = 2`).
+    - Verify `flake.nix` builds cleanly offline inside Nix sandbox via `Cargo.lock` across all 3 target systems' attribute evaluation (`nix flake check`).
+- **Verification Oracle:** Standard 4 commands + `nix develop -c cargo run -- validate ./orchestrator.toml` (self-hosting dogfood check) + 1-line sabotage receipt.
 
 ### `T2` — Embedded Specialty Catalog, Blessed One Path Scaffolder & `ratatui` TUI
 - **Status:** `PENDING`
@@ -57,15 +80,15 @@ Governed verbatim by [`orchestrator.toml`](./orchestrator.toml) (`ouroboros-orch
 - **Dependencies:** `T1` merged.
 - **Atomic Sub-Slices:**
   - **`T2a` (`<= 250` LOC) — Embedded Specialty Catalog (`src/catalog.rs`):**
-    - Single source of truth for the **5 Promoted Core Pillars** (`lang-compilers`, `infra-security`, `systems-perf`, `product-ux`, `data-ml-verify`), **Extended Gamut 6–12** (`embedded-hardware`, `graphics-games`, `mobile-native`, `devex-cli-sdk`, `formal-crypto`, `legacy-migration`, `research-poc`), plus `custom` and `overlays`.
+    - Single source of truth for the **5 Promoted Core Pillars** (`lang-compilers`, `infra-security`, `systems-perf`, `product-ux`, `data-ml-verify`), **Extended Gamut 6–12** (`embedded-hardware`, `graphics-games`, `mobile-native`, `devex-cli-sdk`, `formal-crypto`, `legacy-migration`, `research-poc`), plus `custom` and `overlays`, with suggested starter expertise domains and built-in topic slug definitions (shared with `ouroboros-specialties(7)`).
     - Per-specialty default sub-skill ticks (`logic-bug-gate` ON for all serious specialties; OFF for `research-poc` with quarantine-and-burn note; `craft-audit-panel` ON for user-facing/devex specialties) and starter `[review-spectrum]` / `[prompts]`.
   - **`T2b` (`<= 250` LOC) — Blessed One Path Scaffolder (`src/scaffold.rs`):**
-    - Renders richly commented `dnscrypt-proxy.toml`-style `orchestrator.toml`, concise `README.md` (with paste-ready bootstrap prompt + Git-bundle airlock `REMINDER`), initial `PLAN.md` seeded from the user's real project & First Vertical Slice (`T1..T3`), and optional ~15-line `.agents/agents/orchestrator.md` shim.
+    - Renders richly commented `dnscrypt-proxy.toml`-style `orchestrator.toml` (defaulting to the **Blessed One Path: `arbitrator`**, with `turbo` explicitly selectable), concise `README.md`, initial `PLAN.md`, terse `LEDGER.md`, and optional ~15-line `.agents/agents/orchestrator.md` shim.
     - Opt-in sandbox seed fallback strictly when user chooses "no project ready yet". Non-clobbering writes by default.
   - **`T2c` (`<= 250` LOC) — Interactive `ratatui` + `crossterm` TUI (`src/tui.rs`, `src/main.rs`):**
     - Safe TTY lifecycle guard (raw mode + alternate screen with `Drop` and panic hook restoration on Linux/macOS; clean resize handling).
-    - `ouroboros init`: 5 Core Pillars front screen -> Extended Gamut (`6–12` + `custom`) + overlays -> `[sub-skills]` checkboxes -> Blessed One Path (real project path + `T1..T3` slice, or opt-in sandbox fallback + optional `.agents` shim).
-    - `ouroboros edit`: loads existing `orchestrator.toml` via `T1b` and saves edits without losing any comments or blank lines.
+    - `ouroboros init`: Pole selector (`arbitrator` Blessed One Path vs `turbo`) -> 5 Core Pillars / Extended Gamut + overlays -> `[sub-skills]` checkboxes -> guided per-domain checklist Q&A (`summary`, `can-review`, auto-seeded `slow-down-on`, optional `notes`) -> `[arbitrator.learning]` coach settings -> project path & `T1..T3` slice (or opt-in sandbox fallback).
+    - `ouroboros edit`: loads existing `orchestrator.toml` via `T1b`, edits poles, sub-skills, expertise checklists, and includes a live-dismissible learning coach pane (`L` toggle, `x` dismiss topic into `dismissed-topics`), preserving 100% of comments and blank lines.
 - **Verification Oracle:** Standard 4 commands + headless `ratatui::backend::TestBackend` render/keyflow tests + `ouroboros init`/`edit` smoke checks.
 
 ### `T3` — Automated Rust Test Suite & Round-Trip / Malformed Input Coverage
