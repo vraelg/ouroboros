@@ -1,0 +1,13 @@
+[package]
+name = "ouroboros"
+version = "0.1.0"
+edition = "2021"
+description = "CLI/TUI and plaintext config tool for Antigravity frontier-model orchestrators"
+
+[dependencies]
+clap = { version = "4", features = ["derive"] }
+clap_mangen = "0.2"
+crossterm = "0.28"
+ratatui = "0.29"
+serde = { version = "1", features = ["derive"] }
+toml_edit = { version = "0.22", features = ["serde"] }
