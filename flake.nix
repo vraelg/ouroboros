@@ -2,8 +2,7 @@
   description = "Ouroboros — CLI/TUI and plaintext config tool for Antigravity frontier-model orchestrators";
 
   inputs = {
-    # Pin to 26.05 so all four target systems (including x86_64-darwin, dropped in 26.11) evaluate cleanly.
-    nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-26.05-darwin";
+    nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
   };
 
   outputs = { self, nixpkgs }:
@@ -11,7 +10,6 @@
       systems = [
         "x86_64-linux"
         "aarch64-linux"
-        "x86_64-darwin"
         "aarch64-darwin"
       ];
       forAllSystems = f: nixpkgs.lib.genAttrs systems (system: f nixpkgs.legacyPackages.${system});
